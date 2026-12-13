@@ -93,3 +93,22 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
 npm test              # 解析/过滤/选源/镜像回落 单测
 node scripts/dev.mjs  # http://127.0.0.1:8787/ 配置页，/pool.txt 池子
 ```
+
+## cfst-gui 来源组配置示例
+
+`examples/cfst-gui-source-profiles.json` 是按当前 cfst-gui
+`source-profiles.json` 格式（schema `cfst-gui-source-profiles-v1`）写好的 10 个输入组：
+IPv4 三网 / 电信 / 联通 / 移动、IPv4+优选域名组合、IPv6、优选域名、中继/代理节点、WARP，
+以及一个带组级 COLO 白名单的 SIN 示例组。全部 `traverse` 逐个检查（池子几百条，不需要 MICS 抽样）。
+
+用法二选一：
+
+- **界面手动建**：输入源页新建输入组，添加 URL 来源，填对应分组池链接即可（见上表）。
+- **合并文件**：停掉 cfst-gui 后，把示例文件 `items` 里的组追加进现有
+  `source-profiles.json` 的 `items`（Docker 部署在数据目录下，便携模式为
+  `CFST_GUI_PORTABLE_ROOT/data/`）。**不要整文件覆盖**，会丢掉现有自定义组；
+  先备份原文件。按地区分流就复制 SIN 示例组，改组名与 `colo_filter`
+  （如 `HKG`、`NRT`、`SJC`，多值逗号分隔，白名单模式）。
+
+注意：中继/代理节点池里的 IP 不是 CF 边缘节点，cfst-gui 的 Trace/COLO 与文件测速阶段
+对它们基本不适用，主要看 TCP 延迟阶段；WARP 池同理以延迟/COLO 为主。

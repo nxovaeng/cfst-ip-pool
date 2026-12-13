@@ -1,0 +1,304 @@
+{
+  "active_profile_id": "cfpool-ipv4",
+  "items": [
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv4",
+      "name": "cfpool IPv4 三网",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv4 池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv4.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv4-ct",
+      "name": "cfpool IPv4 电信",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-ct-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv4 电信池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv4.txt?isp=ct"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv4-cu",
+      "name": "cfpool IPv4 联通",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-cu-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv4 联通池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv4.txt?isp=cu"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv4-cm",
+      "name": "cfpool IPv4 移动",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-cm-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv4 移动池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv4.txt?isp=cm"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv4-domains",
+      "name": "cfpool IPv4+优选域名",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-domains-ip",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv4 池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv4.txt"
+        },
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-domains-domain",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool 优选域名池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/domains.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv6",
+      "name": "cfpool IPv6",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv6-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv6 池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv6.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-domains",
+      "name": "cfpool 优选域名",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-domains-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool 优选域名池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/domains.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-relay",
+      "name": "cfpool 中继/代理节点",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-relay-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool 中继池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/relay.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-warp",
+      "name": "cfpool WARP",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-warp-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool WARP 池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/warp.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    },
+    {
+      "colo_filter": "SIN",
+      "colo_filter_mode": "allow",
+      "created_at": "2026-12-13T13:00:08+08:00",
+      "id": "cfpool-ipv4-sin",
+      "name": "cfpool IPv4 SIN示例",
+      "ip_mode": "traverse",
+      "sources": [
+        {
+          "colo_filter": "",
+          "colo_filter_mode": "allow",
+          "content": "",
+          "enabled": true,
+          "id": "cfpool-ipv4-sin-src",
+          "ip_limit": -1,
+          "ip_mode": "traverse",
+          "kind": "url",
+          "label": "",
+          "last_fetched_at": "",
+          "last_fetched_count": 0,
+          "name": "cfpool IPv4 池",
+          "path": "",
+          "status_text": "",
+          "url": "https://cfpool.nxova.de5.net/pool/ipv4.txt"
+        }
+      ],
+      "updated_at": "2026-12-13T13:00:08+08:00"
+    }
+  ],
+  "schema_version": "cfst-gui-source-profiles-v1",
+  "updated_at": "2026-12-13T13:00:08+08:00"
+}
