@@ -112,3 +112,9 @@ IPv4 三网 / 电信 / 联通 / 移动、IPv4+优选域名组合、IPv6、优选
 
 注意：中继/代理节点池里的 IP 不是 CF 边缘节点，cfst-gui 的 Trace/COLO 与文件测速阶段
 对它们基本不适用，主要看 TCP 延迟阶段；WARP 池同理以延迟/COLO 为主。
+
+**拉取报 `EOF` 先关 ECH**：cfst-gui 默认开启 ECH（设置页「网络与任务 → DNS 与 ECH」），
+来源主机没有 HTTPS RR 时会回退用 `cloudflare-ech.com` 的 ECH 配置去握手；
+本程序部署在不支持 ECH 的 Vercel 上，连接被掐断报 `Get "...": EOF` 且不触发普通 TLS 重试
+（浏览器和 `wget` 不用 ECH，所以能打开）。关掉 ECH 后即可拉取，ECH 只作用于来源抓取，
+不影响 Trace 与文件测速。
