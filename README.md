@@ -24,16 +24,16 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 | 地址 | 说明 |
 |---|---|
 | `/` | 配置管理页（Basic Auth，`ADMIN_USER`/`ADMIN_PASSWORD`）：分组池链接、勾选来源生成链接、预览各源状态 |
-| `/pool/ipv4.txt` | IPv4 池（默认启用集，裸 IP）；`/pool.txt` 同此 |
-| `/pool/ipv6.txt` | IPv6 池 |
-| `/pool/relay.txt` | 中继/代理节点池（保留端口，不过滤） |
-| `/pool/warp.txt` | WARP 池（保留端口，含 .1 与商用段） |
-| `/pool/domains.txt` | 优选域名池（保留端口，不含 6 万域名库） |
+| `/pool/ipv4.txt` | 【测速池，默认启用】IPv4 池（默认启用集，只筛 CF 段，裸 IP）；`/pool.txt` 同此 |
+| `/pool/ipv6.txt` | 【测速池，默认启用】IPv6 池（只筛 CF 段） |
+| `/pool/relay.txt` | 【Worker 池，默认停用】中继/代理节点池（保留端口，不过滤），供 CF Worker 类程序（CFPilot）用，不参与测速 |
+| `/pool/domains.txt` | 【Worker 池，默认停用】优选域名池（保留端口，不含 6 万域名库），不参与测速 |
+| `/pool/warp.txt` | 【WARP 池，默认停用】WARP 入口池（保留端口，含 .1 与商用段），特定软件用，不参与测速 |
 | `/api/pool?format=json` | JSON 版，含每源报告（需管理员登录或 `POOL_TOKEN`） |
 | `/api/sources`（或 `/sources.json`） | 来源清单（需管理员登录） |
 | `/api/health` | 健康检查 |
 
-分组池都可再带参数微调，如 `/pool/ipv4.txt?isp=ct`、`/pool/relay.txt?limit=100`。
+分组池按用途分开启用：默认只开测速池（ipv4/ipv6），Worker 池（relay/domains）与 WARP 池默认停用、接口返回 404 且不拉来源，用环境变量 `ENABLED_GROUPS` 开（见下）。启用的分组池都可再带参数微调，如 `/pool/ipv4.txt?isp=ct`、`/pool/relay.txt?limit=100`。等价的 `preset=relay/warp/domains/ipv6` 同样受启用开关约束；`sources=` 显式自定义组合与管理员 JSON 预览不受限。
 
 `/pool.txt` 参数（都可选）：
 
@@ -82,7 +82,10 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
 - `ADMIN_PASSWORD`（及可选 `ADMIN_USER`，默认 `admin`）：配置管理页与 `/api/sources`、JSON 报告的登录密码；未设时管理页关闭（503），池子接口不受影响。
 - `POOL_TOKEN`：设了之后 `/pool.txt` 必须带 `?token=` 或 `Authorization: Bearer`，且不进共享 CDN 缓存。
   不设就是公开池——只是 IP 列表，但建议设一个，免得被别人当免费聚合器刷。
-- `ENABLED_SOURCES` / `DISABLED_SOURCES`：不改代码覆盖默认启用集（来源 id 逗号分隔）。
+- `ENABLED_GROUPS` / `DISABLED_GROUPS`：按用途启用分组池（组名逗号分隔）。默认只开测速池 `ipv4,ipv6`；
+  要用 Worker 池/WARP 池设 `ENABLED_GROUPS=ipv4,ipv6,relay,domains,warp`（整表覆盖），
+  或 `DISABLED_GROUPS=ipv6` 在默认/指定表上再关。管理页按用途展示各组启用状态。
+- `ENABLED_SOURCES` / `DISABLED_SOURCES`：不改代码覆盖默认启用集（来源 id 逗号分隔，只影响 IPv4 测速池）。
 - `DEFAULT_PRESET`、`CACHE_SECONDS`（默认 1800）。
 - `EXTRA_SOURCES_JSON`：追加自定义来源，JSON 数组 `[{"id":"my","name":"我的源","urls":["https://..."],"enabled":true}]`。
   出于防滥用，不支持 `?url=` 任意地址代拉。
@@ -97,9 +100,9 @@ node scripts/dev.mjs  # http://127.0.0.1:8787/ 配置页，/pool.txt 池子
 ## cfst-gui 来源组配置示例
 
 `examples/cfst-gui-source-profiles.json` 是按当前 cfst-gui
-`source-profiles.json` 格式（schema `cfst-gui-source-profiles-v1`）写好的 10 个输入组：
-IPv4 三网 / 电信 / 联通 / 移动、IPv4+优选域名组合、IPv6、优选域名、中继/代理节点、WARP，
-以及一个带组级 COLO 白名单的 SIN 示例组。全部 `traverse` 逐个检查（池子几百条，不需要 MICS 抽样）。
+`source-profiles.json` 格式（schema `cfst-gui-source-profiles-v1`）写好的 6 个测速输入组：
+IPv4 三网 / 电信 / 联通 / 移动、IPv6，以及一个带组级 COLO 白名单的 SIN 示例组。
+中继/域名/WARP 池不参与测速，不进 cfst-gui 来源组。全部 `traverse` 逐个检查（池子几百条，不需要 MICS 抽样）。
 
 用法二选一：
 
@@ -110,8 +113,8 @@ IPv4 三网 / 电信 / 联通 / 移动、IPv4+优选域名组合、IPv6、优选
   先备份原文件。按地区分流就复制 SIN 示例组，改组名与 `colo_filter`
   （如 `HKG`、`NRT`、`SJC`，多值逗号分隔，白名单模式）。
 
-注意：中继/代理节点池里的 IP 不是 CF 边缘节点，cfst-gui 的 Trace/COLO 与文件测速阶段
-对它们基本不适用，主要看 TCP 延迟阶段；WARP 池同理以延迟/COLO 为主。
+注意：中继/代理节点与优选域名是 Worker 池（CFPilot 类程序用），WARP 池是特定软件用，
+都不参与 cfst-gui 测速，默认停用；要用时先在环境变量 `ENABLED_GROUPS` 里开启对应组。
 
 **拉取报 `EOF` 先关 ECH**：cfst-gui 默认开启 ECH（设置页「网络与任务 → DNS 与 ECH」），
 来源主机没有 HTTPS RR 时会回退用 `cloudflare-ech.com` 的 ECH 配置去握手；

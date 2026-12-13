@@ -23,11 +23,12 @@
 </head>
 <body>
 <h1>cfst-ip-pool</h1>
-<div class="sub">服务端聚合公开优选 IP 来源，输出纯文本 IP 池（一行一个），供本地 cfst-gui 当 URL 输入源。分组池直接复制链接用；要自定义组合在下面勾选生成。</div>
+<div class="sub">服务端聚合公开优选 IP 来源，输出纯文本池（一行一个）。分组池按用途分开启用：测速池供本地 cfst-gui 当 URL 输入源，中继/域名池供 CF Worker 类程序用，WARP 池供特定软件用；后两类不参与测速，默认停用。要自定义组合在下面勾选生成。</div>
 
 <div class="card">
-  <h2 style="margin-top:0">分组池（直接填 cfst-gui URL 输入源）</h2>
-  <div id="groups"></div>
+  <h2 style="margin-top:0">分组池（按用途启用）</h2>
+  <div id="groups">加载分组状态…</div>
+  <div class="note">启用/停用在 Vercel 环境变量里改：<code>ENABLED_GROUPS=ipv4,ipv6,relay,domains,warp</code>（整表覆盖，默认只开测速池 ipv4,ipv6），或 <code>DISABLED_GROUPS=ipv6</code> 在此基础上再关；改完重新部署生效。停用的组接口返回 404、不拉来源。IPv4 池也可按运营商分：/pool/ipv4.txt?isp=ct（电信）/ cu（联通）/ cm（移动），加 &amp;isp_strict=1 只要带标签的。</div>
 </div>
 
 <div class="card">
@@ -90,9 +91,29 @@ function buildUrl(format) {
 }
 function refresh() { $('url').textContent = buildUrl(); }
 
+function renderGroups(groups) {
+  const purposes = [...new Set(groups.map((g) => g.purpose))];
+  $('groups').innerHTML = purposes.map((p) => {
+    const items = groups.filter((g) => g.purpose === p);
+    return `<h2>${items[0].purposeLabel}</h2>` + items.map((g) => `
+      <div class="row" style="margin:6px 0;${g.enabled ? '' : 'opacity:.55'}">
+        <strong style="min-width:130px">${g.label}</strong>
+        <span class="cat">${g.enabled ? '已启用' : '未启用'}</span>
+        <code style="flex:1">${location.origin}${g.path}</code>
+        ${g.enabled ? `<button data-copy="${location.origin}${g.path}">复制</button>` : ''}
+        <span class="note">${g.desc}</span>
+      </div>`).join('');
+  }).join('');
+  document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(btn.dataset.copy);
+    btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1200);
+  }));
+}
+
 async function load() {
   const data = await (await fetch('/api/sources')).json();
   catalog = data.sources;
+  renderGroups(data.groups || []);
   const groups = {};
   for (const s of catalog) (groups[s.category] ||= []).push(s);
   $('sources').innerHTML = Object.keys(CATS).filter((c) => groups[c]).map((c) => `
@@ -136,25 +157,6 @@ $('preview').addEventListener('click', async () => {
       + '\n\n前 30 条：\n' + data.entries.slice(0, 30).map((e) => e.value).join('\n');
   } catch (e) { $('status').textContent = '预览失败：' + e.message; }
 });
-const GROUPS = [
-  ['ipv4', 'IPv4 池', '默认启用集真 CF 源，裸 IP'],
-  ['ipv6', 'IPv6 池', 'IPv6 源，裸 IP'],
-  ['relay', '中继/代理节点池', '天诚/S5/CM 等中继源，保留端口，不过滤'],
-  ['warp', 'WARP 池', 'WARP 入口段（含 .1 与商用段），保留端口'],
-  ['domains', '优选域名池', '优选域名（不含 6 万域名库），保留端口，cfst-gui 本地解析'],
-];
-$('groups').innerHTML = GROUPS.map(([g, name, desc]) => `
-  <div class="row" style="margin:6px 0">
-    <strong style="min-width:130px">${name}</strong>
-    <code style="flex:1">${location.origin}/pool/${g}.txt</code>
-    <button data-copy="${location.origin}/pool/${g}.txt">复制</button>
-    <span class="note">${desc}</span>
-  </div>`).join('')
-  + `<div class="note">IPv4 池也可按运营商分：/pool/ipv4.txt?isp=ct（电信）/ cu（联通）/ cm（移动），加 &amp;isp_strict=1 只要带标签的。</div>`;
-document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(btn.dataset.copy);
-  btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1200);
-}));
 load();
 </script>
 </body>

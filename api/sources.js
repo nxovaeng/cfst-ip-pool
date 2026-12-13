@@ -1,4 +1,4 @@
-import { allSources, PRESET_NAMES } from '../lib/pool.mjs';
+import { allSources, PRESET_NAMES, groupStates } from '../lib/pool.mjs';
 import { requireAdmin } from '../lib/auth.mjs';
 
 export default function handler(req, res) {
@@ -12,5 +12,5 @@ export default function handler(req, res) {
   res.status(200)
     .setHeader('content-type', 'application/json; charset=utf-8')
     .setHeader('cache-control', 'private, no-store');
-  res.end(JSON.stringify({ presets: PRESET_NAMES, tokenRequired: Boolean(process.env.POOL_TOKEN), sources }, null, 2));
+  res.end(JSON.stringify({ presets: PRESET_NAMES, tokenRequired: Boolean(process.env.POOL_TOKEN), groups: groupStates(), sources }, null, 2));
 }

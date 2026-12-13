@@ -96,7 +96,7 @@ test('parseSourceText 去重与上限', () => {
   assert.equal(out.length, 2);
 });
 
-import { applyGroupDefaults, renderText } from '../lib/pool.mjs';
+import { applyGroupDefaults, renderText, enabledGroups, groupEnabled } from '../lib/pool.mjs';
 import { isAdmin } from '../lib/auth.mjs';
 
 test('分组池默认参数，显式参数优先', () => {
@@ -111,6 +111,16 @@ test('分组池默认参数，显式参数优先', () => {
   assert.equal(dom.get('exclude'), 'bestcf-domain-checked');
   const v6 = applyGroupDefaults(new URLSearchParams('group=ipv6'));
   assert.equal(v6.get('family'), '6');
+});
+
+test('分组池按用途启用：默认只开测速池', () => {
+  assert.deepEqual(enabledGroups({}), ['ipv4', 'ipv6']);
+  assert.equal(groupEnabled('relay', {}), false);
+  assert.equal(groupEnabled('domains', {}), false);
+  assert.equal(groupEnabled('warp', {}), false);
+  assert.deepEqual(enabledGroups({ ENABLED_GROUPS: 'ipv4,relay,domains' }), ['ipv4', 'relay', 'domains']);
+  assert.deepEqual(enabledGroups({ DISABLED_GROUPS: 'ipv6' }), ['ipv4']);
+  assert.deepEqual(enabledGroups({ ENABLED_GROUPS: 'ipv4,warp,bogus', DISABLED_GROUPS: 'warp' }), ['ipv4']);
 });
 
 test('端口保留：解析与输出', () => {
