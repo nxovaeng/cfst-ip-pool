@@ -1,6 +1,8 @@
 import { allSources, PRESET_NAMES } from '../lib/pool.mjs';
+import { requireAdmin } from '../lib/auth.mjs';
 
 export default function handler(req, res) {
+  if (!requireAdmin(req, res)) return;
   const only = (process.env.ENABLED_SOURCES || '').split(',').map((s) => s.trim()).filter(Boolean);
   const disabled = new Set((process.env.DISABLED_SOURCES || '').split(',').map((s) => s.trim()).filter(Boolean));
   const sources = allSources().map((s) => ({
@@ -9,6 +11,6 @@ export default function handler(req, res) {
   }));
   res.status(200)
     .setHeader('content-type', 'application/json; charset=utf-8')
-    .setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    .setHeader('cache-control', 'private, no-store');
   res.end(JSON.stringify({ presets: PRESET_NAMES, tokenRequired: Boolean(process.env.POOL_TOKEN), sources }, null, 2));
 }

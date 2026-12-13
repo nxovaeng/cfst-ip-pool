@@ -23,7 +23,12 @@
 </head>
 <body>
 <h1>cfst-ip-pool</h1>
-<div class="sub">服务端聚合公开优选 IP 来源，输出纯文本 IP 池（一行一个），供本地 cfst-gui 当 URL 输入源。勾选来源与选项，下面生成链接，填进 cfst-gui「输入源 → URL 列表」即可。</div>
+<div class="sub">服务端聚合公开优选 IP 来源，输出纯文本 IP 池（一行一个），供本地 cfst-gui 当 URL 输入源。分组池直接复制链接用；要自定义组合在下面勾选生成。</div>
+
+<div class="card">
+  <h2 style="margin-top:0">分组池（直接填 cfst-gui URL 输入源）</h2>
+  <div id="groups"></div>
+</div>
 
 <div class="card">
   <div class="row">
@@ -42,6 +47,7 @@
     <label>过滤 <select id="filter"><option value="cf">只要 CF 段</option><option value="none">不过滤（含中继）</option></select></label>
     <label><input type="checkbox" id="commercial"> 含 162.159 商用段</label>
     <label><input type="checkbox" id="domains"> 含域名行</label>
+    <label><input type="checkbox" id="ports"> 保留端口（IP:端口）</label>
     <label>上限 <input type="number" id="limit" value="5000" min="1" max="20000" style="width:80px"></label>
     <label>Token <input type="text" id="token" placeholder="设了 POOL_TOKEN 才填" style="width:150px"></label>
   </div>
@@ -75,6 +81,7 @@ function buildUrl(format) {
   if ($('filter').value !== 'cf') p.set('filter', $('filter').value);
   if ($('commercial').checked) p.set('commercial', '1');
   if ($('domains').checked) p.set('domains', '1');
+  if ($('ports').checked) p.set('ports', '1');
   if ($('limit').value && $('limit').value !== '5000') p.set('limit', $('limit').value);
   if ($('token').value) p.set('token', $('token').value);
   if (format) p.set('format', format);
@@ -112,7 +119,7 @@ document.querySelectorAll('[data-preset]').forEach((btn) => btn.addEventListener
   if (name === 'domains') $('domains').checked = true;
   refresh();
 }));
-['isp','ispStrict','family','filter','commercial','domains','limit','token'].forEach((id) =>
+['isp','ispStrict','family','filter','commercial','domains','ports','limit','token'].forEach((id) =>
   $(id).addEventListener('input', refresh));
 $('copy').addEventListener('click', async () => {
   await navigator.clipboard.writeText(buildUrl());
@@ -129,6 +136,25 @@ $('preview').addEventListener('click', async () => {
       + '\n\n前 30 条：\n' + data.entries.slice(0, 30).map((e) => e.value).join('\n');
   } catch (e) { $('status').textContent = '预览失败：' + e.message; }
 });
+const GROUPS = [
+  ['ipv4', 'IPv4 池', '默认启用集真 CF 源，裸 IP'],
+  ['ipv6', 'IPv6 池', 'IPv6 源，裸 IP'],
+  ['relay', '中继/代理节点池', '天诚/S5/CM 等中继源，保留端口，不过滤'],
+  ['warp', 'WARP 池', 'WARP 入口段（含 .1 与商用段），保留端口'],
+  ['domains', '优选域名池', '优选域名（不含 6 万域名库），保留端口，cfst-gui 本地解析'],
+];
+$('groups').innerHTML = GROUPS.map(([g, name, desc]) => `
+  <div class="row" style="margin:6px 0">
+    <strong style="min-width:130px">${name}</strong>
+    <code style="flex:1">${location.origin}/pool/${g}.txt</code>
+    <button data-copy="${location.origin}/pool/${g}.txt">复制</button>
+    <span class="note">${desc}</span>
+  </div>`).join('')
+  + `<div class="note">IPv4 池也可按运营商分：/pool/ipv4.txt?isp=ct（电信）/ cu（联通）/ cm（移动），加 &amp;isp_strict=1 只要带标签的。</div>`;
+document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(btn.dataset.copy);
+  btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1200);
+}));
 load();
 </script>
 </body>

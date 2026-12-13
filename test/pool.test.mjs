@@ -95,3 +95,48 @@ test('parseSourceText 去重与上限', () => {
   const out = parseSourceText('104.17.1.1\n104.17.1.1\n104.17.1.2\n104.17.1.3\n', src);
   assert.equal(out.length, 2);
 });
+
+import { applyGroupDefaults, renderText } from '../lib/pool.mjs';
+import { isAdmin } from '../lib/auth.mjs';
+
+test('分组池默认参数，显式参数优先', () => {
+  const warp = applyGroupDefaults(new URLSearchParams('group=warp'));
+  assert.equal(warp.get('preset'), 'warp');
+  assert.equal(warp.get('commercial'), '1');
+  assert.equal(warp.get('ports'), '1');
+  const relay = applyGroupDefaults(new URLSearchParams('group=relay&limit=10'));
+  assert.equal(relay.get('filter'), 'none');
+  assert.equal(relay.get('limit'), '10');
+  const dom = applyGroupDefaults(new URLSearchParams('group=domains'));
+  assert.equal(dom.get('exclude'), 'bestcf-domain-checked');
+  const v6 = applyGroupDefaults(new URLSearchParams('group=ipv6'));
+  assert.equal(v6.get('family'), '6');
+});
+
+test('端口保留：解析与输出', () => {
+  assert.equal(parseLine('43.129.217.38:2053#HK').port, 2053);
+  assert.equal(parseLine('[2606:4700::1]:8443').port, 8443);
+  assert.equal(parseLine('104.17.57.30').port, null);
+  const text = renderText({
+    reports: [{ ok: true, id: 'x' }],
+    opts: { ports: true },
+    entries: [
+      { value: '43.129.217.38', family: 4, port: 2053 },
+      { value: '2606:4700::1', family: 6, port: 8443 },
+      { value: '104.17.57.30', family: 4, port: null },
+    ],
+  });
+  assert.ok(text.includes('43.129.217.38:2053'));
+  assert.ok(text.includes('[2606:4700::1]:8443'));
+  assert.ok(text.includes('\n104.17.57.30\n'));
+});
+
+test('管理页 Basic Auth', () => {
+  const env = { ADMIN_PASSWORD: 's3cret', ADMIN_USER: 'admin' };
+  const req = (cred) => ({ headers: cred ? { authorization: 'Basic ' + Buffer.from(cred).toString('base64') } : {} });
+  assert.ok(isAdmin(req('admin:s3cret'), env));
+  assert.ok(!isAdmin(req('admin:wrong'), env));
+  assert.ok(!isAdmin(req('root:s3cret'), env));
+  assert.ok(!isAdmin(req(null), env));
+  assert.ok(!isAdmin(req('admin:s3cret'), {})); // 未设密码 fail-closed
+});

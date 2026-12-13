@@ -23,11 +23,17 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 
 | 地址 | 说明 |
 |---|---|
-| `/` | 配置页：勾选来源生成链接，可预览各源状态 |
-| `/pool.txt` | IP 池纯文本，`#` 开头两行是统计/失败源，cfst-gui 会跳过 |
-| `/api/pool?format=json` | 同上但 JSON，含每源抓取/保留数与每 IP 的来源、运营商标签 |
-| `/api/sources`（或 `/sources.json`） | 来源清单与默认启用状态 |
+| `/` | 配置管理页（Basic Auth，`ADMIN_USER`/`ADMIN_PASSWORD`）：分组池链接、勾选来源生成链接、预览各源状态 |
+| `/pool/ipv4.txt` | IPv4 池（默认启用集，裸 IP）；`/pool.txt` 同此 |
+| `/pool/ipv6.txt` | IPv6 池 |
+| `/pool/relay.txt` | 中继/代理节点池（保留端口，不过滤） |
+| `/pool/warp.txt` | WARP 池（保留端口，含 .1 与商用段） |
+| `/pool/domains.txt` | 优选域名池（保留端口，不含 6 万域名库） |
+| `/api/pool?format=json` | JSON 版，含每源报告（需管理员登录或 `POOL_TOKEN`） |
+| `/api/sources`（或 `/sources.json`） | 来源清单（需管理员登录） |
 | `/api/health` | 健康检查 |
+
+分组池都可再带参数微调，如 `/pool/ipv4.txt?isp=ct`、`/pool/relay.txt?limit=100`。
 
 `/pool.txt` 参数（都可选）：
 
@@ -44,6 +50,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 | `dot1` | `1` | — | 含 `.1` 结尾地址（默认排除，多为注解/广告行） |
 | `domains` | `1` | — | 混入域名行（cfst-gui 本地解析） |
 | `limit` | 1–20000 | `5000` | 输出上限，按来源轮转截断，各源都有份 |
+| `ports` | `1` | — | 输出保留端口 `IP:端口`（中继/WARP/域名池默认开） |
 | `token` | — | — | 配了 `POOL_TOKEN` 时必填 |
 
 例：`https://你的域名/pool.txt?isp=ct`、`.../pool.txt?preset=dustinwin&commercial=1`
@@ -72,6 +79,7 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
 
 ## 环境变量（都可选，见 `.env.example`）
 
+- `ADMIN_PASSWORD`（及可选 `ADMIN_USER`，默认 `admin`）：配置管理页与 `/api/sources`、JSON 报告的登录密码；未设时管理页关闭（503），池子接口不受影响。
 - `POOL_TOKEN`：设了之后 `/pool.txt` 必须带 `?token=` 或 `Authorization: Bearer`，且不进共享 CDN 缓存。
   不设就是公开池——只是 IP 列表，但建议设一个，免得被别人当免费聚合器刷。
 - `ENABLED_SOURCES` / `DISABLED_SOURCES`：不改代码覆盖默认启用集（来源 id 逗号分隔）。

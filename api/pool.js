@@ -1,8 +1,13 @@
 import { buildPool, renderText, checkToken } from '../lib/pool.mjs';
+import { isAdmin, requireAdmin } from '../lib/auth.mjs';
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  if (!checkToken(url.searchParams, req.headers)) {
+  const isJson = url.searchParams.get('format') === 'json';
+  if (isJson && !isAdmin(req) && !(process.env.POOL_TOKEN && checkToken(url.searchParams, req.headers))) {
+    return requireAdmin(req, res); // JSON 含各源状态报告，只给管理员/token
+  }
+  if (!isJson && !checkToken(url.searchParams, req.headers)) {
     res.status(401).setHeader('content-type', 'text/plain; charset=utf-8');
     return res.end('# unauthorized: 需要 ?token= 或 Authorization: Bearer\n');
   }
