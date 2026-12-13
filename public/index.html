@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cfst-ip-pool · 优选 IP 池聚合</title>
+<style>
+  :root { color-scheme: light dark; --bd: color-mix(in srgb, currentColor 18%, transparent); }
+  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0 auto; max-width: 960px; padding: 20px 16px 60px; line-height: 1.55; }
+  h1 { font-size: 20px; margin: 4px 0; } .sub { opacity: .75; font-size: 13px; margin-bottom: 16px; }
+  .card { border: 1px solid var(--bd); border-radius: 10px; padding: 14px; margin: 12px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  button { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--bd); background: transparent; color: inherit; cursor: pointer; }
+  button.primary { font-weight: 600; }
+  select, input[type=text], input[type=number] { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--bd); background: transparent; color: inherit; }
+  code, .url { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+  .url { display: block; padding: 10px; border: 1px dashed var(--bd); border-radius: 8px; margin: 10px 0; }
+  h2 { font-size: 15px; margin: 18px 0 6px; } .cat { opacity: .65; font-size: 12px; }
+  label.src { display: inline-flex; gap: 5px; align-items: baseline; margin: 3px 12px 3px 0; font-size: 13px; cursor: pointer; }
+  .note { opacity: .6; font-size: 12px; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; max-height: 300px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>cfst-ip-pool</h1>
+<div class="sub">服务端聚合公开优选 IP 来源，输出纯文本 IP 池（一行一个），供本地 cfst-gui 当 URL 输入源。勾选来源与选项，下面生成链接，填进 cfst-gui「输入源 → URL 列表」即可。</div>
+
+<div class="card">
+  <div class="row">
+    <span>预设：</span>
+    <button data-preset="default">默认启用集</button>
+    <button data-preset="dustinwin">DustinWin</button>
+    <button data-preset="freenodes">free-nodes 真源</button>
+    <button data-preset="cfpilot">CFPilot 全 IP 源</button>
+    <button data-preset="domains">域名源</button>
+    <button data-preset="none">全不选</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label>运营商 <select id="isp"><option value="all">三网</option><option value="ct">电信</option><option value="cu">联通</option><option value="cm">移动</option></select></label>
+    <label><input type="checkbox" id="ispStrict"> 只要带该运营商标签的</label>
+    <label>IP 版本 <select id="family"><option value="4">IPv4</option><option value="6">IPv6</option><option value="both">双栈</option></select></label>
+    <label>过滤 <select id="filter"><option value="cf">只要 CF 段</option><option value="none">不过滤（含中继）</option></select></label>
+    <label><input type="checkbox" id="commercial"> 含 162.159 商用段</label>
+    <label><input type="checkbox" id="domains"> 含域名行</label>
+    <label>上限 <input type="number" id="limit" value="5000" min="1" max="20000" style="width:80px"></label>
+    <label>Token <input type="text" id="token" placeholder="设了 POOL_TOKEN 才填" style="width:150px"></label>
+  </div>
+  <code class="url" id="url"></code>
+  <div class="row">
+    <button class="primary" id="copy">复制链接</button>
+    <button id="preview">预览（拉一次看数量与各源状态）</button>
+    <span class="note" id="status"></span>
+  </div>
+  <pre id="out"></pre>
+</div>
+
+<div id="sources">加载来源清单…</div>
+
+<script>
+const CATS = { ip:'IP 源（真 CF 边缘）', ipv6:'IPv6 源', domain:'域名源', api:'随机 API 源', relay:'中继/代理节点源（非 CF IP）', warp:'WARP 源', dead:'已失效（实测 404，留着等复活）' };
+let catalog = [], presets = {};
+const $ = (id) => document.getElementById(id);
+
+function selectedIds() {
+  return [...document.querySelectorAll('input.src:checked')].map((el) => el.value);
+}
+function buildUrl(format) {
+  const p = new URLSearchParams();
+  const ids = selectedIds();
+  const def = catalog.filter((s) => s.defaultEnabled).map((s) => s.id);
+  if (ids.join(',') !== def.join(',')) p.set('sources', ids.join(','));
+  if ($('isp').value !== 'all') p.set('isp', $('isp').value);
+  if ($('ispStrict').checked) p.set('isp_strict', '1');
+  if ($('family').value !== '4') p.set('family', $('family').value);
+  if ($('filter').value !== 'cf') p.set('filter', $('filter').value);
+  if ($('commercial').checked) p.set('commercial', '1');
+  if ($('domains').checked) p.set('domains', '1');
+  if ($('limit').value && $('limit').value !== '5000') p.set('limit', $('limit').value);
+  if ($('token').value) p.set('token', $('token').value);
+  if (format) p.set('format', format);
+  const q = p.toString();
+  return location.origin + '/pool.txt' + (q ? '?' + q : '');
+}
+function refresh() { $('url').textContent = buildUrl(); }
+
+async function load() {
+  const data = await (await fetch('/api/sources')).json();
+  catalog = data.sources;
+  const groups = {};
+  for (const s of catalog) (groups[s.category] ||= []).push(s);
+  $('sources').innerHTML = Object.keys(CATS).filter((c) => groups[c]).map((c) => `
+    <h2>${CATS[c]} <span class="cat">${groups[c].length} 条</span></h2>
+    <div>${groups[c].map((s) => `
+      <label class="src" title="${s.urls[0]}${s.note ? ' · ' + s.note : ''}">
+        <input type="checkbox" class="src" value="${s.id}" ${s.defaultEnabled ? 'checked' : ''}> ${s.name}
+      </label>`).join('')}</div>`).join('');
+  document.querySelectorAll('input.src').forEach((el) => el.addEventListener('change', refresh));
+  refresh();
+}
+document.querySelectorAll('[data-preset]').forEach((btn) => btn.addEventListener('click', () => {
+  const name = btn.dataset.preset;
+  const match = (s) => name === 'none' ? false
+    : name === 'default' ? s.defaultEnabled
+    : name === 'domains' ? s.category === 'domain'
+    : name === 'dustinwin' ? s.tags.includes('dustinwin') && s.category === 'ip'
+    : name === 'freenodes' ? s.tags.includes('freenodes') && s.category === 'ip'
+    : name === 'cfpilot' ? s.tags.includes('cfpilot') && !['domain','warp'].includes(s.category)
+    : false;
+  document.querySelectorAll('input.src').forEach((el) => {
+    el.checked = match(catalog.find((s) => s.id === el.value));
+  });
+  if (name === 'domains') $('domains').checked = true;
+  refresh();
+}));
+['isp','ispStrict','family','filter','commercial','domains','limit','token'].forEach((id) =>
+  $(id).addEventListener('input', refresh));
+$('copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(buildUrl());
+  $('status').textContent = '已复制';
+});
+$('preview').addEventListener('click', async () => {
+  $('status').textContent = '拉取中…'; $('out').textContent = '';
+  try {
+    const res = await fetch(buildUrl('json').replace('/pool.txt', '/api/pool'));
+    const data = await res.json();
+    $('status').textContent = `共 ${data.count} 条（去重前候选 ${data.totalBeforeLimit}）`;
+    $('out').textContent = data.reports.map((r) =>
+      `${r.ok ? '✓' : '✗'} ${r.name} 抓到 ${r.fetched} 留下 ${r.kept}${r.error ? ' · ' + r.error : ''}`).join('\n')
+      + '\n\n前 30 条：\n' + data.entries.slice(0, 30).map((e) => e.value).join('\n');
+  } catch (e) { $('status').textContent = '预览失败：' + e.message; }
+});
+load();
+</script>
+</body>
+</html>

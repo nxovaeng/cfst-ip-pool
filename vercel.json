@@ -1,0 +1,1 @@
+{"$schema":"https://openapi.vercel.sh/vercel.json","functions":{"api/pool.js":{"maxDuration":60}},"rewrites":[{"destination":"/api/pool","source":"/pool.txt"},{"destination":"/api/sources","source":"/sources.json"}]}

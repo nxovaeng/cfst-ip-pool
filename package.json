@@ -1,0 +1,14 @@
+{
+  "description": "聚合公开 Cloudflare 优选 IP 来源，输出纯文本 IP 池供 cfst-gui 使用（Vercel 部署）",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "cfst-ip-pool",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

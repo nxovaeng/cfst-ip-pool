@@ -1,0 +1,14 @@
+import { allSources, PRESET_NAMES } from '../lib/pool.mjs';
+
+export default function handler(req, res) {
+  const only = (process.env.ENABLED_SOURCES || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const disabled = new Set((process.env.DISABLED_SOURCES || '').split(',').map((s) => s.trim()).filter(Boolean));
+  const sources = allSources().map((s) => ({
+    ...s,
+    defaultEnabled: only.length ? only.includes(s.id) : s.enabled && !disabled.has(s.id),
+  }));
+  res.status(200)
+    .setHeader('content-type', 'application/json; charset=utf-8')
+    .setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+  res.end(JSON.stringify({ presets: PRESET_NAMES, tokenRequired: Boolean(process.env.POOL_TOKEN), sources }, null, 2));
+}

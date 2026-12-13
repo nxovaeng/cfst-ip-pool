@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseLine, parseSourceText, acceptEntry, parsePoolOptions, selectSources, buildPool, isCfIp } from '../lib/pool.mjs';
+
+test('parseLine 吃各公开源格式', () => {
+  assert.equal(parseLine('104.17.57.30').value, '104.17.57.30');
+  assert.deepEqual(parseLine('104.20.57.210:443#微测优选 | 移动 | FRA | 104.20.57.210').isp, ['cm']);
+  assert.deepEqual(parseLine('172.66.0.172#CTCC-IPv4_CMLiu_1').isp, ['ct']);
+  assert.equal(parseLine('172.64.229.13 | 54.50ms | 25.86mb/s').value, '172.64.229.13');
+  assert.equal(parseLine('[2606:4700::1]:443#HK').family, 6);
+  assert.equal(parseLine('2606:4700:0:6358::1').family, 6);
+  assert.equal(parseLine('saas.sin.fan:443#CM随机优选').type, 'domain');
+  assert.equal(parseLine('\tsaas.sin.fan:443#CM').value, 'saas.sin.fan');
+  assert.equal(parseLine('104.16.0.0/13').type, 'cidr');
+  assert.equal(parseLine('# comment'), null);
+  assert.equal(parseLine('<!DOCTYPE html>'), null);
+  assert.equal(parseLine('ipv4.list.updated.at#Upd20261213'), null);
+  assert.equal(parseLine('999.1.1.1'), null);
+  assert.equal(parseLine(''), null);
+});
+
+test('CF 段判定与默认过滤', () => {
+  assert.ok(isCfIp('104.17.57.30', 4));
+  assert.ok(isCfIp('162.159.44.198', 4)); // 商用段在官方 /15 内，靠 commercial 开关排除
+  assert.ok(!isCfIp('8.39.125.231', 4));
+  assert.ok(isCfIp('2606:4700::1', 6));
+  const opts = parsePoolOptions(new URLSearchParams());
+  const e = (v, isp = []) => ({ value: v, type: 'ip', family: 4, isp });
+  assert.ok(acceptEntry(e('104.17.57.30'), opts));
+  assert.ok(!acceptEntry(e('162.159.44.198'), opts)); // 商用段默认排除
+  assert.ok(!acceptEntry(e('162.159.198.1'), opts)); // 广告行
+  assert.ok(!acceptEntry(e('172.64.32.1'), opts)); // .1 默认排除
+  assert.ok(!acceptEntry(e('198.41.128.5'), opts)); // DNS 基础设施
+  assert.ok(!acceptEntry(e('127.0.0.1'), opts));
+  assert.ok(!acceptEntry(e('43.129.217.38'), opts)); // 中继 IP
+  const none = parsePoolOptions(new URLSearchParams('filter=none'));
+  assert.ok(acceptEntry(e('43.129.217.38'), none));
+  assert.ok(!acceptEntry(e('127.0.0.1'), none)); // 私有/保留永远挡
+  const comm = parsePoolOptions(new URLSearchParams('commercial=1&dot1=1'));
+  assert.ok(acceptEntry(e('162.159.44.198'), comm));
+  assert.ok(acceptEntry(e('172.64.32.1'), comm));
+});
+
+test('运营商过滤：带别家标签的剔除，无标签默认保留、strict 时剔除', () => {
+  const e = (isp) => ({ value: '104.17.57.30', type: 'ip', family: 4, isp });
+  const ct = parsePoolOptions(new URLSearchParams('isp=ct'));
+  assert.ok(acceptEntry(e(['ct']), ct));
+  assert.ok(acceptEntry(e([]), ct));
+  assert.ok(!acceptEntry(e(['cu']), ct));
+  const strict = parsePoolOptions(new URLSearchParams('isp=ct&isp_strict=1'));
+  assert.ok(!acceptEntry(e([]), strict));
+});
+
+test('来源选择：默认集 / preset / sources / exclude / env 覆盖', () => {
+  const def = selectSources(new URLSearchParams(), {});
+  assert.ok(def.length >= 20 && def.every((s) => s.category === 'ip'));
+  assert.ok(def.some((s) => s.id === 'dustinwin-ctcc'));
+  const dw = selectSources(new URLSearchParams('preset=dustinwin'), {});
+  assert.equal(dw.length, 4);
+  const pick = selectSources(new URLSearchParams('sources=bestcf-wetest-ipv4,nope'), {});
+  assert.deepEqual(pick.map((s) => s.id), ['bestcf-wetest-ipv4']);
+  const excl = selectSources(new URLSearchParams('preset=dustinwin&exclude=dustinwin-ctcc'), {});
+  assert.equal(excl.length, 3);
+  const envOnly = selectSources(new URLSearchParams(), { ENABLED_SOURCES: 'bestcf-ircf-ipv4' });
+  assert.deepEqual(envOnly.map((s) => s.id), ['bestcf-ircf-ipv4']);
+});
+
+test('buildPool：镜像回落、去重合并来源、失败源不拖垮整池', async () => {
+  const bodies = {
+    'https://bestcf.pages.dev/wetest/ipv4.txt': null, // 主镜像挂
+    'https://bestcf.tools12345.com/wetest/ipv4.txt':
+      '162.159.198.1:443#广告 | BestCF.pages.dev\n104.20.57.210:443#微测 | 移动 | FRA\n104.17.157.115:443#微测 | 移动 | HKG\n',
+    'https://raw.githubusercontent.com/DustinWin/BestCF/bestcf/ctcc-ip.txt':
+      '104.20.57.210#CTCC-IPv4_VPS789_1\n162.159.44.198#CTCC-IPv4_CMLiu_1\n8.39.125.231#CTCC-IPv4_CMLiu_2\n',
+  };
+  const fetchImpl = async (url) => {
+    if (!(url in bodies) || bodies[url] === null) return { ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) };
+    const buf = new TextEncoder().encode(bodies[url]);
+    return { ok: true, status: 200, arrayBuffer: async () => buf.buffer };
+  };
+  const pool = await buildPool(
+    new URLSearchParams('sources=bestcf-wetest-ipv4,dustinwin-ctcc'),
+    { env: {}, fetchImpl },
+  );
+  const values = pool.entries.map((e) => e.value).sort();
+  assert.deepEqual(values, ['104.17.157.115', '104.20.57.210']); // 商用/非CF/广告全滤掉
+  const shared = pool.entries.find((e) => e.value === '104.20.57.210');
+  assert.deepEqual(shared.sources.sort(), ['bestcf-wetest-ipv4', 'dustinwin-ctcc']);
+  assert.deepEqual(shared.isp.sort(), ['cm', 'ct']);
+  assert.ok(pool.reports.every((r) => r.ok));
+});
+
+test('parseSourceText 去重与上限', () => {
+  const src = { isp: 'all', maxEntries: 2 };
+  const out = parseSourceText('104.17.1.1\n104.17.1.1\n104.17.1.2\n104.17.1.3\n', src);
+  assert.equal(out.length, 2);
+});
