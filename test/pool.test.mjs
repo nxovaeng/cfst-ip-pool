@@ -181,3 +181,15 @@ test('colo 标注解析与筛选', () => {
   assert.ok(!acceptEntry({ value: '104.17.1.2', type: 'ip', family: 4, isp: [], colo: 'SIN' }, opts));
   assert.ok(!acceptEntry({ value: '104.17.1.2', type: 'ip', family: 4, isp: [], colo: null }, opts));
 });
+
+import { readFileSync } from 'node:fs';
+test('管理页四用途 tab，条目按组归属', () => {
+  const html = readFileSync(new URL('../lib/admin.html', import.meta.url), 'utf8');
+  for (const label of ['优选IP池', '优选域名池', '中继/代理池', 'warp池']) assert.ok(html.includes(label), label);
+  assert.ok(html.includes("groups:['ipv4','ipv6','jpkr']"));
+  assert.ok(html.includes("groups:['domains']"));
+  assert.ok(html.includes("groups:['relay']"));
+  assert.ok(html.includes("groups:['warp']"));
+  assert.ok(html.includes("cats:['domain']") && html.includes("cats:['relay']") && html.includes("cats:['warp']"));
+  assert.ok(!html.includes('__custom')); // 自定义组合已拆进各 tab，不再有全局混排
+});

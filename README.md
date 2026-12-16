@@ -86,7 +86,9 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
   不设就是公开池——只是 IP 列表，但建议设一个，免得被别人当免费聚合器刷。
 - `ENABLED_GROUPS` / `DISABLED_GROUPS`：按组单独启用（组名逗号分隔）。默认只开 `ipv4,ipv6`；
   日韩池/Worker 池/WARP 池设 `ENABLED_GROUPS=ipv4,ipv6,jpkr,relay,domains,warp`（整表覆盖），
-  或 `DISABLED_GROUPS=ipv6` 在默认/指定表上再关。管理页每组一个 tab，开关生成待应用的
+  或 `DISABLED_GROUPS=ipv6` 在默认/指定表上再关。管理页按用途分四个 tab（优选IP池含
+  ipv4/ipv6/jpkr、优选域名池、中继/代理池、warp池），每 tab 只含本组池子与来源条目，
+  自定义组合也在各 tab 内勾选；开关生成待应用的
   `ENABLED_GROUPS` 值（Vercel 无持久存储，复制到环境变量重新部署才生效，不是即时开关）。
 - `POOL_SECRET_PATH`：池子随机路径前缀。设了以后只有 `/<随机串>/pool/*.txt` 可达、裸 `/pool/*.txt`
   与 `/api/pool` 返回 404（管理员 JSON 预览豁免）；未设保持原路径。随机值自设（如 `openssl rand -hex 16`），
