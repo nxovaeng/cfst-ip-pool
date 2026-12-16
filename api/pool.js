@@ -1,8 +1,14 @@
-import { buildPool, renderText, checkToken, GROUPS, groupEnabled } from '../lib/pool.mjs';
+import { buildPool, renderText, checkToken, GROUPS, groupEnabled, checkSecret, secretPath } from '../lib/pool.mjs';
 import { isAdmin, requireAdmin } from '../lib/auth.mjs';
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
+  // 随机路径：设了 POOL_SECRET_PATH 后裸 /pool/*.txt 与 /api/pool 一律 404，
+  // 只有 /<随机>/pool/*.txt（rewrite 带 secret 参数）可达；管理员 JSON 预览豁免。
+  if (secretPath() && !checkSecret(url.searchParams.get('secret') || '') && !isAdmin(req)) {
+    res.status(404).setHeader('content-type', 'text/plain; charset=utf-8');
+    return res.end('# not found\n');
+  }
   const isJson = url.searchParams.get('format') === 'json';
   if (isJson && !isAdmin(req) && !(process.env.POOL_TOKEN && checkToken(url.searchParams, req.headers))) {
     return requireAdmin(req, res); // JSON 含各源状态报告，只给管理员/token

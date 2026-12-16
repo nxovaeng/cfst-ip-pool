@@ -28,6 +28,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 | `/pool/ipv6.txt` | 【测速池，默认启用】IPv6 池（只筛 CF 段） |
 | `/pool/relay.txt` | 【Worker 池，默认停用】中继/代理节点池（保留端口，不过滤），供 CF Worker 类程序（CFPilot）用，不参与测速 |
 | `/pool/domains.txt` | 【Worker 池，默认停用】优选域名池（保留端口，不含 6 万域名库），不参与测速 |
+| `/pool/jpkr.txt` | 【测速池，默认停用】日韩池（byJoey 按 colo 分文件 KIX/NRT/ICN/TPE 限量，标注为日本视角） |
 | `/pool/warp.txt` | 【WARP 池，默认停用】WARP 入口池（保留端口，含 .1 与商用段），特定软件用，不参与测速 |
 | `/api/pool?format=json` | JSON 版，含每源报告（需管理员登录或 `POOL_TOKEN`） |
 | `/api/sources`（或 `/sources.json`） | 来源清单（需管理员登录） |
@@ -39,7 +40,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 
 | 参数 | 取值 | 默认 | 说明 |
 |---|---|---|---|
-| `preset` | `default` `all-ip` `cfpilot` `dustinwin` `freenodes` `domains` `relay` `warp` `ipv6` `all` | `default` | 预设来源集 |
+| `preset` | `default` `all-ip` `cfpilot` `dustinwin` `freenodes` `domains` `relay` `warp` `ipv6` `jpkr` `all` | `default` | 预设来源集 |
 | `sources` | 来源 id 逗号分隔 | — | 精确指定来源，覆盖 preset |
 | `exclude` | 来源 id 逗号分隔 | — | 从选定集里剔除 |
 | `isp` | `ct` `cu` `cm` `all` | `all` | 剔除明确标了别家运营商的 IP |
@@ -52,6 +53,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 | `limit` | 1–20000 | `5000` | 输出上限，按来源轮转截断，各源都有份 |
 | `ports` | `1` | — | 输出保留端口 `IP:端口`（中继/WARP/域名池默认开） |
 | `token` | — | — | 配了 `POOL_TOKEN` 时必填 |
+| `colo` | 三字母码逗号分隔 | — | 只留备注带该 colo 标注的条目（如 WeTest 行 `\| HKG \|`），无标注的剔除；标注是源站视角 |
 
 例：`https://你的域名/pool.txt?isp=ct`、`.../pool.txt?preset=dustinwin&commercial=1`
 
@@ -82,9 +84,13 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
 - `ADMIN_PASSWORD`（及可选 `ADMIN_USER`，默认 `admin`）：配置管理页与 `/api/sources`、JSON 报告的登录密码；未设时管理页关闭（503），池子接口不受影响。
 - `POOL_TOKEN`：设了之后 `/pool.txt` 必须带 `?token=` 或 `Authorization: Bearer`，且不进共享 CDN 缓存。
   不设就是公开池——只是 IP 列表，但建议设一个，免得被别人当免费聚合器刷。
-- `ENABLED_GROUPS` / `DISABLED_GROUPS`：按用途启用分组池（组名逗号分隔）。默认只开测速池 `ipv4,ipv6`；
-  要用 Worker 池/WARP 池设 `ENABLED_GROUPS=ipv4,ipv6,relay,domains,warp`（整表覆盖），
-  或 `DISABLED_GROUPS=ipv6` 在默认/指定表上再关。管理页按用途展示各组启用状态。
+- `ENABLED_GROUPS` / `DISABLED_GROUPS`：按组单独启用（组名逗号分隔）。默认只开 `ipv4,ipv6`；
+  日韩池/Worker 池/WARP 池设 `ENABLED_GROUPS=ipv4,ipv6,jpkr,relay,domains,warp`（整表覆盖），
+  或 `DISABLED_GROUPS=ipv6` 在默认/指定表上再关。管理页每组一个 tab，开关生成待应用的
+  `ENABLED_GROUPS` 值（Vercel 无持久存储，复制到环境变量重新部署才生效，不是即时开关）。
+- `POOL_SECRET_PATH`：池子随机路径前缀。设了以后只有 `/<随机串>/pool/*.txt` 可达、裸 `/pool/*.txt`
+  与 `/api/pool` 返回 404（管理员 JSON 预览豁免）；未设保持原路径。随机值自设（如 `openssl rand -hex 16`），
+  不进 git；管理页显示完整新 URL，os-cfst/cfst-gui 配置同步改。
 - `ENABLED_SOURCES` / `DISABLED_SOURCES`：不改代码覆盖默认启用集（来源 id 逗号分隔，只影响 IPv4 测速池）。
 - `DEFAULT_PRESET`、`CACHE_SECONDS`（默认 1800）。
 - `EXTRA_SOURCES_JSON`：追加自定义来源，JSON 数组 `[{"id":"my","name":"我的源","urls":["https://..."],"enabled":true}]`。

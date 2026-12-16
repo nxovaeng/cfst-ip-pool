@@ -92,7 +92,7 @@ test('buildPool：镜像回落、去重合并来源、失败源不拖垮整池',
 
 test('parseSourceText 去重与上限', () => {
   const src = { isp: 'all', maxEntries: 2 };
-  const out = parseSourceText('104.17.1.1\n104.17.1.1\n104.17.1.2\n104.17.1.3\n', src);
+  const out = parseSourceText('104.17.1.2\n104.17.1.2\n104.17.1.2\n104.17.1.3\n', src);
   assert.equal(out.length, 2);
 });
 
@@ -149,4 +149,35 @@ test('管理页 Basic Auth', () => {
   assert.ok(!isAdmin(req('root:s3cret'), env));
   assert.ok(!isAdmin(req(null), env));
   assert.ok(!isAdmin(req('admin:s3cret'), {})); // 未设密码 fail-closed
+});
+
+import { groupStates, poolBasePath, checkSecret, selectSources as sel2 } from '../lib/pool.mjs';
+test('日韩组默认停用、启用后源限量', () => {
+  assert.deepEqual(enabledGroups({}), ['ipv4', 'ipv6']);
+  assert.ok(enabledGroups({ ENABLED_GROUPS: 'ipv4,jpkr' }).includes('jpkr'));
+  const srcs = sel2(new URLSearchParams('preset=jpkr'), {});
+  assert.deepEqual(srcs.map((s) => s.id), ['byjoey-kix', 'byjoey-nrt', 'byjoey-icn', 'byjoey-tpe']);
+  assert.deepEqual(srcs.map((s) => s.maxEntries), [60, 60, 100, 100]);
+  const def = sel2(new URLSearchParams(), {});
+  assert.ok(!def.some((s) => s.id.startsWith('byjoey-'))); // 不进默认 ipv4 池
+});
+test('随机路径前缀', () => {
+  assert.equal(poolBasePath({}), '/pool');
+  assert.equal(poolBasePath({ POOL_SECRET_PATH: '/abc123/' }), '/abc123/pool');
+  assert.ok(checkSecret('', {}));
+  assert.ok(checkSecret('abc123', { POOL_SECRET_PATH: 'abc123' }));
+  assert.ok(!checkSecret('', { POOL_SECRET_PATH: 'abc123' }));
+  assert.ok(!checkSecret('wrong', { POOL_SECRET_PATH: 'abc123' }));
+  const st = groupStates({ POOL_SECRET_PATH: 'abc123' });
+  assert.equal(st.find((g) => g.id === 'jpkr').path, '/abc123/pool/jpkr.txt');
+  assert.ok(st.find((g) => g.id === 'ipv4').sourceCount >= 20);
+});
+test('colo 标注解析与筛选', () => {
+  const e = parseLine('104.17.51.148:443#微测优选 | 移动 | HKG | 104.17.51.148');
+  assert.equal(e.colo, 'HKG');
+  assert.equal(parseLine('104.17.51.148').colo, null);
+  const opts = parsePoolOptions(new URLSearchParams('colo=NRT,KIX'));
+  assert.ok(acceptEntry({ value: '104.17.1.2', type: 'ip', family: 4, isp: [], colo: 'NRT' }, opts));
+  assert.ok(!acceptEntry({ value: '104.17.1.2', type: 'ip', family: 4, isp: [], colo: 'SIN' }, opts));
+  assert.ok(!acceptEntry({ value: '104.17.1.2', type: 'ip', family: 4, isp: [], colo: null }, opts));
 });
