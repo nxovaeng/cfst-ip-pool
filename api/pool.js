@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   // 管理员 JSON 预览不受限，方便启用前先看数据。sources= 显式自定义组合也不受限。
   const groupParam = url.searchParams.get('group');
   const presetParam = url.searchParams.get('preset');
-  const group = groupParam || (['ipv6', 'relay', 'warp', 'domains'].includes(presetParam) ? presetParam : 'ipv4');
+  const group = groupParam || (['ipv6', 'relay', 'warp', 'domains', 'jpkr', 'vps789'].includes(presetParam) ? presetParam : 'ipv4');
   if (groupParam && !GROUPS[groupParam]) {
     res.status(404).setHeader('content-type', 'text/plain; charset=utf-8');
     return res.end(`# unknown group: ${groupParam}，可用组：${Object.keys(GROUPS).join(', ')}\n`);

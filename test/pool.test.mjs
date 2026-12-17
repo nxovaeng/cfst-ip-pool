@@ -186,7 +186,7 @@ import { readFileSync } from 'node:fs';
 test('管理页四用途 tab，条目按组归属', () => {
   const html = readFileSync(new URL('../lib/admin.html', import.meta.url), 'utf8');
   for (const label of ['优选IP池', '优选域名池', '中继/代理池', 'warp池']) assert.ok(html.includes(label), label);
-  assert.ok(html.includes("groups:['ipv4','ipv6','jpkr']"));
+  assert.ok(html.includes("groups:['ipv4','ipv6','jpkr','vps789']"));
   assert.ok(html.includes("groups:['domains']"));
   assert.ok(html.includes("groups:['relay']"));
   assert.ok(html.includes("groups:['warp']"));

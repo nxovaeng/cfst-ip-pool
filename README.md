@@ -29,6 +29,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 | `/pool/relay.txt` | 【Worker 池，默认停用】中继/代理节点池（保留端口，不过滤），供 CF Worker 类程序（CFPilot）用，不参与测速 |
 | `/pool/domains.txt` | 【Worker 池，默认停用】优选域名池（保留端口，不含 6 万域名库），不参与测速 |
 | `/pool/jpkr.txt` | 【测速池，默认停用】日韩池（byJoey 按 colo 分文件 KIX/NRT/ICN/TPE 限量，标注为日本视角） |
+| `/pool/vps789.txt` | 【测速池，默认停用】VPS789 域名池：国内三网监测域名版（电信路由含日/低延迟低丢包），只透传域名不解析——大多域名分线路解析，服务端解析拿到的是 Vercel 线路 IP，须家里 os-cfst/cfst-gui 本地解析才拿到家里线路落点；IP 版 92 条已直接并入 ipv4 池 |
 | `/pool/warp.txt` | 【WARP 池，默认停用】WARP 入口池（保留端口，含 .1 与商用段），特定软件用，不参与测速 |
 | `/api/pool?format=json` | JSON 版，含每源报告（需管理员登录或 `POOL_TOKEN`） |
 | `/api/sources`（或 `/sources.json`） | 来源清单（需管理员登录） |
@@ -40,7 +41,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 
 | 参数 | 取值 | 默认 | 说明 |
 |---|---|---|---|
-| `preset` | `default` `all-ip` `cfpilot` `dustinwin` `freenodes` `domains` `relay` `warp` `ipv6` `jpkr` `all` | `default` | 预设来源集 |
+| `preset` | `default` `all-ip` `cfpilot` `dustinwin` `freenodes` `domains` `relay` `warp` `ipv6` `jpkr` `vps789` `all` | `default` | 预设来源集 |
 | `sources` | 来源 id 逗号分隔 | — | 精确指定来源，覆盖 preset |
 | `exclude` | 来源 id 逗号分隔 | — | 从选定集里剔除 |
 | `isp` | `ct` `cu` `cm` `all` | `all` | 剔除明确标了别家运营商的 IP |

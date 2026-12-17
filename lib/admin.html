@@ -52,7 +52,7 @@
 const CATS = { ip:'IP 源（真 CF 边缘）', ipv6:'IPv6 源', domain:'域名源', api:'随机 API 源', relay:'中继/代理节点源（非 CF IP）', warp:'WARP 源', dead:'已失效（实测 404，留着等复活）' };
 // 四个用途 tab：groups 为该 tab 的池，cats 为自定义组合可勾的来源类别，只含本组条目。
 const TABS = [
-  { id:'ip', label:'优选IP池', groups:['ipv4','ipv6','jpkr'], cats:['ip','ipv6','api','dead'],
+  { id:'ip', label:'优选IP池', groups:['ipv4','ipv6','jpkr','vps789'], cats:['ip','ipv6','api','dead'],
     note:'IPv4 池也可按运营商分：?isp=ct/cu/cm，加 &isp_strict=1 只要带标签的；带 colo 标注的源可用 ?colo=NRT,KIX 筛。',
     custom:{ family:'4', filter:'cf', limit:'5000' },
     presets:[['default','默认启用集'],['dustinwin','DustinWin'],['freenodes','free-nodes 真源'],['cfpilot','CFPilot 全 IP 源'],['none','全不选']] },
