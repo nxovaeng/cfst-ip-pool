@@ -34,7 +34,7 @@ COLO 地区筛选仍在 cfst-gui 里做（它测 trace 拿真实 COLO），本�
 | `/api/sources`（或 `/sources.json`） | 来源清单（需管理员登录） |
 | `/api/health` | 健康检查 |
 
-分组池按用途分开启用：默认只开测速池（ipv4/ipv6），Worker 池（relay/domains）与 WARP 池默认停用、接口返回 404 且不拉来源，用环境变量 `ENABLED_GROUPS` 开（见下）。启用的分组池都可再带参数微调，如 `/pool/ipv4.txt?isp=ct`、`/pool/relay.txt?limit=100`。等价的 `preset=relay/warp/domains/ipv6` 同样受启用开关约束；`sources=` 显式自定义组合与管理员 JSON 预览不受限。
+分组池按用途分开启用：默认只开测速池（ipv4/ipv6），Worker 池（relay/domains）与 WARP 池默认停用、接口返回 404 且不拉来源，在管理页打开开关（存 Blob，见下）。启用的分组池都可再带参数微调，如 `/pool/ipv4.txt?isp=ct`、`/pool/relay.txt?limit=100`。等价的 `preset=relay/warp/domains/ipv6` 同样受启用开关约束；`sources=` 显式自定义组合与管理员 JSON 预览不受限。
 
 `/pool.txt` 参数（都可选）：
 
@@ -79,6 +79,17 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
 过滤口径沿用此前 os-cfst 的：CF 官方 15 段白名单 + 排除 162.159 商用段 + `.1` + DNS 基础设施段
 （198.41.128–130.0/24）+ 首尾广告行；私有/保留段永远挡。需要放宽用 `commercial=1` / `dot1=1` / `filter=none`。
 
+## 配置（Blob 优先，环境变量兜底）
+
+非凭据配置存 Vercel Blob（private store 里的 `config.json`），管理页开关/设置点保存即写入，
+不用改环境变量、不用重新部署。字段：`enabledGroups`（启用组）、`enabledSources` /
+`disabledSources`（默认来源集）、`secretPath`（随机路径）、`cacheSeconds`（边缘缓存秒数）。
+读取优先级 Blob > 环境变量 > 默认值，逐字段回落；Blob 未连/无文件/读失败时整体回落
+环境变量，池子照常。读取有 60 秒实例内缓存：保存后本实例立即生效，其他实例最长 60 秒，
+池子 txt 另有边缘缓存。管理页顶部显示当前配置来源；`GET/POST /api/config`（Basic Auth）
+可查/改，POST 传部分字段、字段传 `null` 清除回落。
+凭据（`ADMIN_PASSWORD`、`POOL_TOKEN`）只在环境变量，不进 Blob、不在页面回显。
+
 ## 环境变量（都可选，见 `.env.example`）
 
 - `ADMIN_PASSWORD`（及可选 `ADMIN_USER`，默认 `admin`）：配置管理页与 `/api/sources`、JSON 报告的登录密码；未设时管理页关闭（503），池子接口不受影响。
@@ -88,11 +99,10 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
   日韩池/Worker 池/WARP 池设 `ENABLED_GROUPS=ipv4,ipv6,jpkr,relay,domains,warp`（整表覆盖），
   或 `DISABLED_GROUPS=ipv6` 在默认/指定表上再关。管理页按用途分四个 tab（优选IP池含
   ipv4/ipv6/jpkr、优选域名池、中继/代理池、warp池），每 tab 只含本组池子与来源条目，
-  自定义组合也在各 tab 内勾选；开关生成待应用的
-  `ENABLED_GROUPS` 值（Vercel 无持久存储，复制到环境变量重新部署才生效，不是即时开关）。
-- `POOL_SECRET_PATH`：池子随机路径前缀。设了以后只有 `/<随机串>/pool/*.txt` 可达、裸 `/pool/*.txt`
-  与 `/api/pool` 返回 404（管理员 JSON 预览豁免）；未设保持原路径。随机值自设（如 `openssl rand -hex 16`），
-  不进 git；管理页显示完整新 URL，os-cfst/cfst-gui 配置同步改。
+  自定义组合也在各 tab 内勾选；开关点选即保存到 Blob。环境变量仅作 Blob 无配置时的兜底。
+- `POOL_SECRET_PATH`：池子随机路径前缀（管理页「随机路径」优先，此为兜底）。设了以后只有
+  `/<随机串>/pool/*.txt` 可达、裸 `/pool/*.txt` 与 `/api/pool` 返回 404（管理员 JSON 预览豁免）；
+  未设保持原路径。管理页可生成随机串并保存，显示完整新 URL，os-cfst/cfst-gui 配置同步改。
 - `ENABLED_SOURCES` / `DISABLED_SOURCES`：不改代码覆盖默认启用集（来源 id 逗号分隔，只影响 IPv4 测速池）。
 - `DEFAULT_PRESET`、`CACHE_SECONDS`（默认 1800）。
 - `EXTRA_SOURCES_JSON`：追加自定义来源，JSON 数组 `[{"id":"my","name":"我的源","urls":["https://..."],"enabled":true}]`。
@@ -122,7 +132,7 @@ IPv4 三网 / 电信 / 联通 / 移动、IPv6，以及一个带组级 COLO 白�
   （如 `HKG`、`NRT`、`SJC`，多值逗号分隔，白名单模式）。
 
 注意：中继/代理节点与优选域名是 Worker 池（CFPilot 类程序用），WARP 池是特定软件用，
-都不参与 cfst-gui 测速，默认停用；要用时先在环境变量 `ENABLED_GROUPS` 里开启对应组。
+都不参与 cfst-gui 测速，默认停用；要用时先在管理页打开对应组开关。
 
 **拉取报 `EOF` 先关 ECH**：cfst-gui 默认开启 ECH（设置页「网络与任务 → DNS 与 ECH」），
 来源主机没有 HTTPS RR 时会回退用 `cloudflare-ech.com` 的 ECH 配置去握手；

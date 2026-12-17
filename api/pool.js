@@ -1,11 +1,13 @@
 import { buildPool, renderText, checkToken, GROUPS, groupEnabled, checkSecret, secretPath } from '../lib/pool.mjs';
 import { isAdmin, requireAdmin } from '../lib/auth.mjs';
+import { loadResolvedConfig } from '../lib/blob.mjs';
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  // 随机路径：设了 POOL_SECRET_PATH 后裸 /pool/*.txt 与 /api/pool 一律 404，
+  const cfg = await loadResolvedConfig();
+  // 随机路径：设了 secretPath（管理页/POOL_SECRET_PATH）后裸 /pool/*.txt 与 /api/pool 一律 404，
   // 只有 /<随机>/pool/*.txt（rewrite 带 secret 参数）可达；管理员 JSON 预览豁免。
-  if (secretPath() && !checkSecret(url.searchParams.get('secret') || '') && !isAdmin(req)) {
+  if (secretPath(process.env, cfg) && !checkSecret(url.searchParams.get('secret') || '', process.env, cfg) && !isAdmin(req)) {
     res.status(404).setHeader('content-type', 'text/plain; charset=utf-8');
     return res.end('# not found\n');
   }
@@ -22,17 +24,17 @@ export default async function handler(req, res) {
     res.status(404).setHeader('content-type', 'text/plain; charset=utf-8');
     return res.end(`# unknown group: ${groupParam}，可用组：${Object.keys(GROUPS).join(', ')}\n`);
   }
-  if (!isJson && !url.searchParams.get('sources') && GROUPS[group] && !groupEnabled(group)) {
+  if (!isJson && !url.searchParams.get('sources') && GROUPS[group] && !groupEnabled(group, process.env, cfg)) {
     res.status(404).setHeader('content-type', 'text/plain; charset=utf-8');
-    return res.end(`# group disabled: ${group} 池未启用（用途：${GROUPS[group].purpose}）。在 Vercel 环境变量 ENABLED_GROUPS 中加入 ${group} 后重新部署。\n`);
+    return res.end(`# group disabled: ${group} 池未启用（用途：${GROUPS[group].purpose}）。在管理页打开本池开关即可（保存到 Blob）。\n`);
   }
   if (!isJson && !checkToken(url.searchParams, req.headers)) {
     res.status(401).setHeader('content-type', 'text/plain; charset=utf-8');
     return res.end('# unauthorized: 需要 ?token= 或 Authorization: Bearer\n');
   }
   try {
-    const pool = await buildPool(url.searchParams);
-    const cacheSeconds = Number(process.env.CACHE_SECONDS || 1800);
+    const pool = await buildPool(url.searchParams, { cfg });
+    const cacheSeconds = cfg.cacheSeconds;
     // 设了 token 就不进共享 CDN 缓存；没设则靠 Vercel 边缘缓存挡重复拉取
     res.setHeader('cache-control', process.env.POOL_TOKEN
       ? 'private, max-age=300'

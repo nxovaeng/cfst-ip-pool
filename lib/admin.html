@@ -34,10 +34,18 @@
 
 <div class="card">
   <div id="tabs">加载分组状态…</div>
-  <div class="note" style="margin-top:14px">Vercel 无持久存储，各池开关生成待应用的 <code>ENABLED_GROUPS</code> 环境变量值：复制到 Vercel 项目 Settings → Environment Variables 覆盖后重新部署才生效，不是即时开关。停用的池接口返回 404、不拉来源。池子随机路径：环境变量 <code>POOL_SECRET_PATH=&lt;随机串&gt;</code> 设了以后只有 /&lt;随机串&gt;/pool/*.txt 可达、裸路径 404，本页显示的即完整新 URL，os-cfst/cfst-gui 配置同步改。</div>
-  <div class="note" style="margin-top:8px">待应用环境变量（改开关后复制到 Vercel 并重新部署）：
-    <code id="envOut">ENABLED_GROUPS=</code>
-    <button id="copyEnv">复制</button></div>
+  <div class="note" style="margin-top:14px">各池开关、来源默认集、随机路径、缓存秒数保存在 Vercel Blob 的 <code>config.json</code>，点开关/保存即写入，不用改环境变量、不用重新部署。保存后本实例立即生效，其他实例最长 60 秒；池子 txt 另有边缘缓存（下方缓存秒数），测速端最长等缓存过期才看到新池。停用的池接口返回 404、不拉来源。管理员密码与 POOL_TOKEN 仍在环境变量，不在本页。</div>
+  <div class="row" style="margin-top:10px">
+    <span>当前配置来源：<span class="badge" id="cfgSource">加载中…</span></span>
+    <span class="note" id="saveStatus"></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label>随机路径 <input type="text" id="secretPath" placeholder="留空 = 裸 /pool/*.txt 可达" style="width:220px"></label>
+    <button id="genSecret">生成随机串</button>
+    <label>缓存秒数 <input type="number" id="cacheSeconds" min="0" max="86400" style="width:90px"></label>
+    <button class="primary" id="saveSettings">保存设置</button>
+  </div>
+  <div class="note" style="margin-top:6px">随机路径设了以后只有 /&lt;随机串&gt;/pool/*.txt 可达、裸路径 404；改完本页显示的即完整新 URL，os-cfst/cfst-gui 配置要同步改。清空并保存 = 恢复裸路径。</div>
 </div>
 
 <script>
@@ -61,7 +69,33 @@ const TABS = [
     custom:{ family:'4', filter:'cf', commercial:true, ports:true, limit:'5000' },
     presets:[['pool','warp池默认集'],['all','全部 WARP 源'],['none','全不选']] },
 ];
-let catalog = [], poolBase = '/pool', groupData = [];
+let catalog = [], poolBase = '/pool', groupData = [], cfgData = null;
+async function saveConfig(patch) {
+  const status = $('saveStatus');
+  status.textContent = '保存中…';
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    cfgData = data;
+    status.textContent = '已保存到 Blob ' + new Date().toLocaleTimeString();
+    renderCfgSource();
+    return data;
+  } catch (e) {
+    status.textContent = '保存失败：' + e.message;
+    throw e;
+  }
+}
+function renderCfgSource() {
+  if (!cfgData) return;
+  const names = { blob: 'Blob config.json', env: '环境变量（兜底）', default: '默认值' };
+  $('cfgSource').textContent = names[cfgData.source] || cfgData.source;
+  if (!$('secretPath').dataset.dirty) $('secretPath').value = cfgData.secretPath || '';
+  if (!$('cacheSeconds').dataset.dirty) $('cacheSeconds').value = cfgData.cacheSeconds;
+}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paneEl = (tabId) => document.querySelector(`[data-pane="${tabId}"]`);
@@ -102,7 +136,7 @@ function poolSection(g) {
   return `
   <section class="pool">
     <div class="row"><h3 style="margin:0">${esc(g.label)}</h3><span class="cat">${esc(g.purposeLabel)}</span>
-      <span class="badge">${g.enabled ? '已启用' : '未启用'}</span>
+      <span class="badge" data-badge="${g.id}">${g.enabled ? '已启用' : '未启用'}</span>
       <label class="switch"><input type="checkbox" data-toggle="${g.id}" ${g.enabled ? 'checked' : ''}> 启用本池</label>
       <span class="note" data-count="${g.id}"></span></div>
     <p class="note">${esc(g.desc)}</p>
@@ -151,6 +185,7 @@ function customSection(tab) {
     <code class="url" data-field="url"></code>
     <div class="row">
       <button class="primary" data-action="copy">复制链接</button>
+      ${tab.id === 'ip' ? '<button data-action="save-default-sources">保存勾选为默认启用集</button><button data-action="clear-default-sources">恢复默认来源集</button>' : ''}
       <button data-action="preview">预览（拉一次看数量与各源状态）</button>
       <span class="note" data-field="status"></span>
     </div>
@@ -175,16 +210,23 @@ function renderTabs(groups) {
       ${customSection(tab)}
     </div>`).join('');
   $('tabs').innerHTML = `<div class="tabs">${tabs}</div>${panes}`;
-  $('envOut').textContent = 'ENABLED_GROUPS=' + groups.filter((g) => g.enabled).map((g) => g.id).join(',');
 
   document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
     document.querySelectorAll('[data-pane]').forEach((p) =>
       p.style.display = p.dataset.pane === btn.dataset.tab ? 'block' : 'none');
   }));
-  document.querySelectorAll('[data-toggle]').forEach((el) => el.addEventListener('change', () => {
+  document.querySelectorAll('[data-toggle]').forEach((el) => el.addEventListener('change', async () => {
     const on = [...document.querySelectorAll('[data-toggle]:checked')].map((e) => e.dataset.toggle);
-    $('envOut').textContent = 'ENABLED_GROUPS=' + on.join(',');
+    el.disabled = true;
+    try {
+      await saveConfig({ enabledGroups: on });
+      const badge = document.querySelector(`[data-badge="${el.dataset.toggle}"]`);
+      if (badge) badge.textContent = el.checked ? '已启用' : '未启用';
+      const g = groupData.find((x) => x.id === el.dataset.toggle);
+      if (g) g.enabled = el.checked;
+    } catch { el.checked = !el.checked; }
+    el.disabled = false;
   }));
   document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
     await navigator.clipboard.writeText(btn.dataset.copy);
@@ -222,6 +264,22 @@ function renderTabs(groups) {
       });
       refresh(tab);
     }));
+    const saveDef = pane.querySelector('[data-action="save-default-sources"]');
+    if (saveDef) saveDef.addEventListener('click', async () => {
+      const ids = selectedIds(tab.id).filter((id) => catalog.find((s) => s.id === id)?.category === 'ip');
+      if (!ids.length) { field(tab.id, 'status').textContent = '至少勾选一条 IP 源'; return; }
+      saveDef.disabled = true;
+      try { await saveConfig({ enabledSources: ids }); field(tab.id, 'status').textContent = '默认启用集已保存，刷新页面后勾选即新默认'; }
+      catch { /* saveStatus 已显示错误 */ }
+      saveDef.disabled = false;
+    });
+    const clearDef = pane.querySelector('[data-action="clear-default-sources"]');
+    if (clearDef) clearDef.addEventListener('click', async () => {
+      clearDef.disabled = true;
+      try { await saveConfig({ enabledSources: null }); field(tab.id, 'status').textContent = '已恢复默认来源集，刷新页面生效显示'; }
+      catch { /* saveStatus 已显示错误 */ }
+      clearDef.disabled = false;
+    });
     pane.querySelector('[data-action="copy"]').addEventListener('click', async () => {
       await navigator.clipboard.writeText(buildUrl(tab));
       field(tab.id, 'status').textContent = '已复制';
@@ -242,14 +300,36 @@ function renderTabs(groups) {
   }
 }
 
-$('copyEnv').addEventListener('click', async () => {
-  await navigator.clipboard.writeText($('envOut').textContent);
-  $('copyEnv').textContent = '已复制'; setTimeout(() => $('copyEnv').textContent = '复制', 1200);
+$('genSecret').addEventListener('click', () => {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  $('secretPath').value = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  $('secretPath').dataset.dirty = '1';
+  $('saveStatus').textContent = '已生成随机串，点「保存设置」后生效，记得同步 os-cfst/cfst-gui';
+});
+for (const id of ['secretPath', 'cacheSeconds']) {
+  $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; });
+}
+$('saveSettings').addEventListener('click', async () => {
+  const btn = $('saveSettings');
+  btn.disabled = true;
+  try {
+    await saveConfig({
+      secretPath: $('secretPath').value.trim(),
+      cacheSeconds: Number($('cacheSeconds').value),
+    });
+    delete $('secretPath').dataset.dirty;
+    delete $('cacheSeconds').dataset.dirty;
+    await load(); // 池子 URL 随随机路径变化，整页数据刷新
+  } catch { /* saveStatus 已显示错误 */ }
+  btn.disabled = false;
 });
 
 async function load() {
   const data = await (await fetch('/api/sources')).json();
   catalog = data.sources; poolBase = data.poolBasePath || '/pool';
+  cfgData = data.config || null;
+  renderCfgSource();
   renderTabs(data.groups || []);
 }
 load();
