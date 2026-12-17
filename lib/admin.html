@@ -34,7 +34,7 @@
 
 <div class="card">
   <div id="tabs">加载分组状态…</div>
-  <div class="note" style="margin-top:14px">各池开关、来源默认集、随机路径、缓存秒数保存在 Vercel Blob 的 <code>config.json</code>，点开关/保存即写入，不用改环境变量、不用重新部署。保存后本实例立即生效，其他实例最长 60 秒；池子 txt 另有边缘缓存（下方缓存秒数），测速端最长等缓存过期才看到新池。停用的池接口返回 404、不拉来源。管理员密码与 POOL_TOKEN 仍在环境变量，不在本页。</div>
+  <div class="note" style="margin-top:14px">各池开关、来源默认集、随机路径、缓存秒数保存在 Vercel Blob 的 <code>config.json</code>，点开关/保存即写入，不用改环境变量、不用重新部署。保存后本实例立即生效，其他实例最长约 90 秒（Blob CDN 缓存下限 60 秒）；池子 txt 另有边缘缓存（下方缓存秒数），测速端最长等缓存过期才看到新池。停用的池接口返回 404、不拉来源。管理员密码与 POOL_TOKEN 仍在环境变量，不在本页。</div>
   <div class="row" style="margin-top:10px">
     <span>当前配置来源：<span class="badge" id="cfgSource">加载中…</span></span>
     <span class="note" id="saveStatus"></span>

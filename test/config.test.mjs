@@ -94,8 +94,8 @@ test('Blob 读写：缓存压读、保存失效、读失败回落环境变量', 
   const store = createConfigStore({ env: { ENABLED_GROUPS: 'ipv4,relay' }, impl, now: () => now });
   assert.deepEqual((await store.loadResolved()).enabledGroups, ['ipv4']);
   assert.deepEqual((await store.loadResolved()).enabledGroups, ['ipv4']);
-  assert.equal(state.gets, 1); // 60s 内只读一次
-  now += 61_000;
+  assert.equal(state.gets, 1); // 30s 内只读一次
+  now += 31_000;
   await store.loadResolved();
   assert.equal(state.gets, 2);
 

@@ -85,7 +85,7 @@ Gslege/LancelotRar TOP100/Joname/Ahang/Einsitang/Hubbylei/天诚4/JieChaoCC + Du
 不用改环境变量、不用重新部署。字段：`enabledGroups`（启用组）、`enabledSources` /
 `disabledSources`（默认来源集）、`secretPath`（随机路径）、`cacheSeconds`（边缘缓存秒数）。
 读取优先级 Blob > 环境变量 > 默认值，逐字段回落；Blob 未连/无文件/读失败时整体回落
-环境变量，池子照常。读取有 60 秒实例内缓存：保存后本实例立即生效，其他实例最长 60 秒，
+环境变量，池子照常。读取有 30 秒实例内缓存：保存后本实例立即生效，其他实例最长约 90 秒（Blob CDN 缓存下限 60 秒），
 池子 txt 另有边缘缓存。管理页顶部显示当前配置来源；`GET/POST /api/config`（Basic Auth）
 可查/改，POST 传部分字段、字段传 `null` 清除回落。
 凭据（`ADMIN_PASSWORD`、`POOL_TOKEN`）只在环境变量，不进 Blob、不在页面回显。
